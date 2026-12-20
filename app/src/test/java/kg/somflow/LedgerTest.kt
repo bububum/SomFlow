@@ -65,6 +65,25 @@ class LedgerTest {
         assertNull(Parser.read("Покупка 300 сом. Зачисление 300 сом"))
         assertNull(Parser.read("Перевод 800 сом"))
     }
+    @Test fun bankTitlesAndBodies(){
+        assertEquals(2500L to true,Parser.inspect(listOf("Top-up: 25 KGS","Cash-in ...")).value)
+        assertEquals(2500L to false,Parser.inspect(listOf("Purchase : 25 KGS","O!Bank...")).value)
+        assertEquals(2500L to true,Parser.inspect(listOf("O!Bank","Входящий платеж на 25.00 KGS.")).value)
+        assertEquals(2500L to false,Parser.inspect(listOf("25.00 сом оплачено","Сервис: MBANK по номеру телефона")).value)
+        assertEquals(500L to true,Parser.read("Cash-in: 5 KGS"))
+        assertEquals(510L to true,Parser.read("Top‑up 5,10 сом"))
+    }
+    @Test fun duplicateExpandedTextAndConflicts(){
+        assertEquals(8800L to false,Parser.inspect(listOf("Purchase : 88 KGS","", "Purchase: 88.00 KGS. Balance 100 KGS")).value)
+        assertEquals(Parser.Status.MANY,Parser.inspect(listOf("Purchase 81 KGS","Purchase 82 KGS")).status)
+        assertEquals(Parser.Status.NO_TEXT,Parser.inspect(listOf(""," ")).status)
+        assertNull(Parser.read("Purchase declined 100 KGS"))
+        assertNull(Parser.read("Purchase 40 KGS. OTP 123456"))
+        assertNull(Parser.read("40 сом не оплачено"))
+        assertNull(Parser.read("Top-up +15 KGS failed"))
+        assertNull(Parser.read("Purchase +15 KGS"))
+        assertNull(Parser.read("Сумма к оплате 250 сом"))
+    }
     @Test fun backupRoundTrip(){
         val data=start.save(transfer,outgoing.key).copy(custom=listOf("Авто"),budgets=mapOf("Авто" to 150000L))
         val pass="секретный тест".toCharArray()

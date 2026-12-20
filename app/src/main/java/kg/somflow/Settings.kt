@@ -62,14 +62,13 @@ fun MainActivity.settingsPage(box:LinearLayout){
     }
     group("Уведомления")
     choice("Приложения банков","Выбери источник и режим для каждого банка"){sources()}
-    val enabled=getSystemService(NotificationManager::class.java)
-        .isNotificationListenerAccessGranted(ComponentName(this,BankListener::class.java))
-    choice("Доступ к уведомлениям",if(enabled)"Доступ включён" else "Отключено по умолчанию"){
+    choice("Доступ к уведомлениям",listenerStatus()){
         ask("Доступ Android","Системный доступ охватывает уведомления всех приложений. SomFlow обрабатывает только выбранные источники и сохраняет банк, сумму, направление, время и идентификатор. Текст уведомления не сохраняется. Разбор экспериментальный.","Настроить"){
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
     }
-    choice("Показывать подсказки","Разрешение на уведомления SomFlow"){
+    choice("Проверить уведомления","Доступ к шторке и результат обработки"){inbox()}
+    choice("Показывать подсказки",if(hintsEnabled())"Разрешены" else "Подсказки выключены в Android"){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
             requestNotices()
         else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
@@ -82,7 +81,7 @@ fun MainActivity.settingsPage(box:LinearLayout){
     choice("Восстановить из файла","Понадобится пароль копии"){
         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),62)
     }
-    box.put(txt("SomFlow 0.3.0   ·   Данные на устройстве",13,pale,true,true),gap=20)
+    box.put(txt("SomFlow 0.3.1   ·   Данные на устройстве",13,pale,true,true),gap=20)
 }
 private val modes=listOf("Выключено","Тихий сбор","Предлагать запись")
 private fun MainActivity.sources(){
@@ -124,11 +123,59 @@ private fun MainActivity.sources(){
     showSheet(p)
 }
 private fun Alert.caption()=bank+" · "+Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
-fun MainActivity.inbox(){
+private fun MainActivity.hasListenerAccess()=getSystemService(NotificationManager::class.java)
+    .isNotificationListenerAccessGranted(ComponentName(this,BankListener::class.java))
+private fun MainActivity.hintsEnabled():Boolean{
+    val nm=getSystemService(NotificationManager::class.java)
+    return nm.areNotificationsEnabled() && nm.getNotificationChannel("inbox")?.importance!=NotificationManager.IMPORTANCE_NONE
+}
+private fun MainActivity.listenerStatus()=when{
+    !hasListenerAccess()->"Нет доступа к уведомлениям Android"
+    BankListener.connected==null->"Доступ есть, служба не подключена"
+    else->"Служба подключена"
+}
+fun MainActivity.inbox(summary:String=""){
     val b=panel("Уведомления банков")
+    val access=hasListenerAccess()
+    val live=access && BankListener.connected!=null
+    b.put(txt(listenerStatus(),15,if(live)mint else coral,true),gap=12)
+    if(!hintsEnabled())b.put(txt("Подсказки выключены в Android. Это не мешает сохранять черновики.",13,pale),gap=6)
+    val label=when{
+        !access->"Настроить доступ"
+        !live->"Переподключить службу"
+        else->"Проверить шторку"
+    }
+    b.put(primary(label,{
+        when{
+            !hasListenerAccess()->{
+                close()
+                ask("Доступ к уведомлениям","Android даст доступ к уведомлениям всех приложений. SomFlow обрабатывает сообщения только выбранных банков. Текст не сохраняется.","Настроить"){
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }
+            }
+            BankListener.connected==null->{
+                android.service.notification.NotificationListenerService.requestRebind(ComponentName(this,BankListener::class.java))
+                close()
+                window.decorView.postDelayed({
+                    if(!isFinishing&&!isDestroyed && hasWindowFocus())inbox(if(BankListener.connected==null)"Если служба не подключилась, проверь доступ в настройках Android." else "")
+                },1100)
+            }
+            else->inbox(BankListener.connected?.scan().orEmpty())
+        }
+    }),gap=10)
+    if(summary.isNotBlank())b.put(txt(summary,14,lilac,true),gap=10)
+    if(BankListener.recent.isNotEmpty()){
+        b.put(chip("Последняя обработка по банкам",{
+            val p=panel("Диагностика")
+            p.put(txt("Последний результат за время работы службы. Текст и суммы здесь не сохраняются.",13,pale),gap=8)
+            BankListener.recent.toMap().forEach{(bank,status)->p.put(line(bank,status))}
+            p.put(primary("Назад",{inbox()}),gap=10)
+            showSheet(p)
+        }),gap=8)
+    }
     if(book.alerts.isEmpty()){
         b.put(txt("Каждое списание или зачисление появится отдельно. Только ты решаешь, как его записать.",15,pale),gap=14)
-        b.put(primary("Настроить уведомления",{close();go(4)}),gap=12)
+        b.put(chip("Настроить уведомления",{close();go(4)}),gap=12)
     }
     val rows=book.alerts.sortedBy{it.link!=""}
     fun more(start:Int){
