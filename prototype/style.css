@@ -110,3 +110,22 @@ body{grid-template-rows:minmax(0,1fr)}
 .options .item small{font-size:11px;margin-top:0}
 .options .item .val:empty{display:none}
 @media(max-width:360px){.options .item{padding:7px 5px;gap:5px}.options .item b{font-size:12px}.options .tag{width:26px;height:26px}}
+
+/* Notification review */
+.panel .badge{min-width:25px;line-height:25px;text-align:center;color:#d1c9ff;background:#b9abff24;border-radius:20px;font-size:13px}
+.qs .panel{margin-top:21px}
+.alertSum{display:flex;align-items:center;gap:12px;margin:10px 0 15px}
+.alertSum strong{font-size:27px;letter-spacing:-.8px}
+.choices,.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.choices .kind{display:flex;align-items:center;justify-content:center;border-radius:14px;gap:6px;padding:10px 4px;min-height:48px;font-size:14px;font-weight:600;background:#303a46}
+.kind svg{width:18px}
+.choices .chosen{background:#224039;color:var(--mint);box-shadow:inset 0 0 0 1px #57be96}
+.fields{margin:10px 0}
+.field{background:#272f3a;text-align:left;padding:9px 24px 9px 12px;border-radius:14px;position:relative;min-height:65px;overflow-wrap:anywhere}
+.field small{margin:0 0 4px}.field b{font-size:13px}
+.field svg{position:absolute;right:8px;top:calc(50% - 7px);width:14px;height:14px;color:var(--mut)}
+.shortcuts{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}
+.shortcuts button{font-size:13px;color:#c2ccda;min-height:42px}
+.shortcuts button:first-child{color:var(--mint)}
+.paper>.link{margin:7px auto 0;min-height:42px}
+@media(max-width:360px){.choices .kind,.shortcuts button{font-size:12px}.field b{font-size:12px}.field{padding-left:9px}}

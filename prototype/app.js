@@ -33,7 +33,7 @@ const ci=['food','car','bag','coffee','more','income','income','swap','up','inco
 const acc=[['MBANK','Основной',24500,'#79dfb1'],['MBANK','Вторая карта',5400,'#79dfb1'],['O!Bank','Основной',8500,'#ff8ebe'],['Компаньон','Карта',6350,'#ffb678'],['Компаньон','Копилка',35000,'#b9abff'],['Наличные','Кошелёк',2500,'#7ee4dc'],['MegaPay','Кошелёк',0,'#afe374'],['Оптима','Основной',0,'#ff957f'],['Simbank','Основной',0,'#c9a2ff'],['KICB','Основной',0,'#8ccaff'],['ZERO','Рассрочка',-12000,'#ff957f']];
 const SAV=4, ZERO=10, initial=acc.map(a=>a[2]*100),nameOf=i=>acc[i][0]+' · '+acc[i][1];
 let bal=[...initial], seed=[[3,310,0,20],[1,220,2,20],[0,470,1,20],[7,3000,0,19,SAV],[2,4200,10,18],[0,7450,0,15],[1,2600,3,12],[3,1190,0,10],[4,2000,5,8],[5,60000,0,5]].map(([c,n,a,d,to])=>({c,n:n*100,a,d,to})),log=[...seed];
-let page=0, tab=0, review=true, floating=false, draft, timer;
+let page=0, tab=0, floating=false, draft, timer;
 const total=a=>a.reduce((p,x)=>p+x,0), sum=filter=>total(log.filter(filter).map(t=>t.n)),income=t=>[5,6,9].includes(t.c),out=t=>!income(t)&&t.c!==7;
 const available=()=>total(bal)-bal[SAV]-bal[ZERO], expense=()=>sum(out);
 const head=['Обзор','Счета','История','Отчёты'],icons=['home','wallet','clock','chart'];
@@ -46,7 +46,7 @@ function render(){
 }
 function op(t){
  const transfer=t.c===7, plus=income(t),label=transfer?(t.to===ZERO?'Погашение ZERO':t.to===SAV?'В копилку':'Перевод'):cats[t.c];
- return item(tag(ci[t.c],colors[t.c]),label,transfer?acc[t.a][0]+' → '+acc[t.to][0]:nameOf(t.a),'<b class="'+(plus?'pos':'')+'">'+(transfer?'':plus?'+':'−')+money(t.n)+'</b>');
+ return item(tag(ci[t.c],colors[t.c]),label,transfer?nameOf(t.a)+' → '+nameOf(t.to):nameOf(t.a),'<b class="'+(plus?'pos':'')+'">'+(transfer?'':plus?'+':'−')+money(t.n)+'</b>');
 }
 function donut(){
  let all=expense(),data=[0,1,2,3,4,8].map(c=>[c,sum(t=>t.c===c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),cur=0;
@@ -55,7 +55,7 @@ function donut(){
 }
 function home(){
  return '<div class="hero">'+art+'<div class="mut">Доступно для трат</div><div class="big">'+fmt(available())+' <em>сом</em></div><div class="pair">'+btn('detail(4)','<small>Копилка</small><b class="pos">'+money(bal[SAV])+'</b>')+btn('detail(10)','<small>Долг ZERO</small><b class="neg">'+money(-bal[ZERO])+'</b>')+'</div></div>'+
- (review?btn('match()',tag('swap','#b9abff')+'<div class="fill"><b>Это перевод между счетами?</b><small>MBANK → O!Bank · 1 500 сом</small></div>'+ic('arrow'),'panel row'):'')+
+ inboxPanel()+
  area('Расходы за декабрь',btn('jump(3)','Отчёт '+ic('arrow'),'link'))+donut()+
  area('Сегодня, 20 декабря',btn('jump(2)','Все '+ic('arrow'),'link'))+rows(log.filter(t=>t.d===20).slice(0,4).map(op))
 }
@@ -87,16 +87,13 @@ function reports(){
 }
 function hide(){modal.innerHTML=''}
 function show(title,body){modal.innerHTML='<div class="sheet" onclick="if(event.target===this)hide()"><div class="paper">'+line('<h2>'+title+'</h2>',btn('hide()',ic('x'),'close','Назад'))+body+'</div></div>'}
-function info(){show('SomFlow · Макет 01','<p>Все суммы вымышлены. Данные хранятся до перезагрузки страницы. Доступа к банкам и системным уведомлениям нет.</p><p>«Шторка» показывает быстрый ввод поверх примера чека. Кнопка «+» открывает ту же форму внутри приложения.</p>'+btn('location.reload()','Сбросить макет','action alt'))}
-function match(){show('Это твой перевод?','<p>Два примера уведомлений с разницей в семь секунд. Пока ты не подтвердишь перевод, остатки не изменятся.</p>'+rows([item(mark(0),'MBANK','Основной · 14:32:05','−1 500 сом'),item(mark(2),'O!Bank','Основной · 14:32:12','+1 500 сом')])+'<p>Расходы и доходы останутся прежними.</p>'+btn('accept()','Да, это перевод','action')+'<div class="actions">'+btn('hide()','Решу позже','act alt')+btn('dismiss()','Не связывать','act alt')+'</div>')}
-function dismiss(){review=false;hide();render();notice('Счета не изменились')}
-function accept(){if(!review)return;if(bal[0]<150000){show('Проверь остаток','<p>На основном счёте MBANK меньше 1 500 сом. Перевод пока не записан.</p>');return}hide();entry(2,0,2);draft.raw='1500';save(true)}
+function info(){show('SomFlow · Макет 02','<p>Все суммы вымышлены. Данные хранятся до перезагрузки страницы. Доступа к банкам и системным уведомлениям нет.</p><p>«Шторка» показывает быстрый ввод поверх примера чека. Кнопка «+» открывает ту же форму внутри приложения.</p>'+btn('location.reload()','Сбросить макет','action alt'))}
 function demo(){floating=true;draft=null;layer.innerHTML='';render();quick()}
 function receipt(){
  root.className='receipt';nav.style.display='none';
  root.innerHTML='<header>'+btn('leave()',ic('back')+' SomFlow','chip')+btn('quick()',ic('tile')+' Шторка','chip')+'</header><div class="ticket">'+tag('ok')+'<h2>Оплата прошла</h2><div class="big">350 сом</div><p>Кофейня · Бишкек</p><br>'+line('<small>Счёт списания</small>','<b>MBANK · Основной</b>')+line('<small>Дата</small>','<b>20 декабря, 15:14</b>')+'</div><p style="text-align:center;margin:16px 0;font-size:12px">Демонстрационный чек</p>';
 }
-function quick(){modal.innerHTML='<div class="qs"><header><h2>Быстрые настройки</h2>'+btn('hide()',ic('x'),'close','Скрыть шторку')+'</header><div class="pair">'+btn('toggleTile()',logo+'SomFlow','card '+(layer.innerHTML?'enabled':''))+'<div class="card">'+ic('tile')+' Wi-Fi</div></div><p>Нажми SomFlow, чтобы '+(layer.innerHTML?'скрыть значок':'показать значок поверх чека')+'</p></div>'}
+function quick(){modal.innerHTML='<div class="qs"><header><h2>Быстрые настройки</h2>'+btn('hide()',ic('x'),'close','Скрыть шторку')+'</header><div class="pair">'+btn('toggleTile()',logo+'SomFlow','card '+(layer.innerHTML?'enabled':''))+'<div class="card">'+ic('tile')+' Wi-Fi</div></div><p>Нажми SomFlow, чтобы '+(layer.innerHTML?'скрыть значок':'показать значок поверх чека')+'</p>'+inboxPanel()+'</div>'}
 function toggleTile(){hide();if(layer.innerHTML)closeEntry();else miniLogo()}
 function miniLogo(){layer.innerHTML=btn('resume()',logo,'bubble','Открыть SomFlow')}
 function resume(){draft?draw():entry()}
@@ -142,14 +139,36 @@ function apply(t,dir){
  bal[t.a]+=dir*t.n*(income(t)?1:-1);
  if(t.c===7)bal[t.to]+=dir*t.n;
 }
-function save(matched=false){
- if(!draft||!canSave())return;
- let {a,c,to,type}=draft,n=cents();
- if(a!==ZERO&&type!==1&&bal[a]<n){show('Не хватает денег','<p>На этом счёте '+money(bal[a])+'. Проверь сумму или выбери другой счёт.</p>'+btn('pick(0)','Сменить счёт','action'));return}
- if(to===ZERO&&n> -bal[ZERO]){show('Платёж больше долга','<p>Осталось погасить '+money(-bal[ZERO])+'. Уменьши сумму.</p>'+btn('hide()','Вернуться','action'));return}
- const t={a,c:type===2?7:c,to,n,d:20,matched};
- if(matched)review=false;
- apply(t,1);log.unshift(t);draft=null;layer.innerHTML='';if(floating)miniLogo();render();notice('Записано · '+money(n),true)
+function balanceProblem(t){
+ if(t.a!==ZERO&&!income(t)&&bal[t.a]<t.n)return 'На счёте «'+nameOf(t.a)+'» осталось '+money(bal[t.a])+'. Проверь сумму или выбери другой счёт.';
+ if(t.to===ZERO&&t.n> -bal[ZERO])return 'Осталось погасить '+money(-bal[ZERO])+'. Платёж превышает долг ZERO.';
+ return '';
 }
-function revert(){let t=log.shift();apply(t,-1);if(t.matched)review=true;msg.innerHTML='';render()}
-jump(0);
+function recordEntry(t){
+ apply(t,1);
+ log.unshift(t);
+ render();
+ notice('Записано · '+money(t.n),true);
+}
+function save(){
+ if(!draft||!canSave())return;
+ const {a,c,to,type}=draft;
+ const t={a,c:type===2?7:c,to,n:cents(),d:20};
+ const problem=balanceProblem(t);
+ if(problem){
+   show('Проверь сумму','<p>'+problem+'</p>'+btn('hide()','Вернуться','action'));
+   return;
+ }
+ draft=null;
+ layer.innerHTML='';
+ if(floating)miniLogo();
+ recordEntry(t);
+}
+function revert(){
+ if(log.length<=seed.length)return;
+ const t=log.shift();
+ apply(t,-1);
+ for(const a of alerts)if(a.record===t)a.record=null;
+ msg.innerHTML='';
+ render();
+}
