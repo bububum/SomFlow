@@ -112,7 +112,7 @@ class Pad(private val ctx:Context, private val close:()->Unit, private val minim
             top.put(chip("×",{dismiss()},size=20).apply{contentDescription="Закрыть"},gap=5,w=38,h=40)
             view.put(top)
             val value=row()
-            val display=fmt(raw.substringBefore(',').toLongOrNull()?:0L)+(if(',' in raw)","+raw.substringAfter(',') else "")
+            val display=formatInput(raw)
             value.put(txt(display+" сом",if(display.length>9)20 else 26,white,true).apply{pad(5,7)},1)
             if(!compact&&alert==null)value.put(chip(if(note.isBlank())"Дата и заметка" else "Заметка •",{extras()},card,pale,12))
             view.put(value)

@@ -21,9 +21,18 @@ fun amount(s:String): Long? {
     return BigDecimal(raw).movePointRight(2).longValueExact()
 }
 fun plain(n:Long)=BigDecimal.valueOf(n,2).stripTrailingZeros().toPlainString().replace('.',',')
+private fun groupWhole(s:String)=s.reversed().chunked(3).joinToString(" ").reversed()
+
+// Keypad text is already in soms, unlike fmt(), whose input is in tyiyns.
+// Preserve a trailing decimal separator and entered fractional digits while typing.
+fun formatInput(raw:String):String {
+    val whole=raw.substringBefore(',').ifEmpty{"0"}
+    return groupWhole(whole)+(if(',' in raw) ","+raw.substringAfter(',') else "")
+}
+
 fun fmt(n:Long):String {
     val s=plain(n)
-    val whole=s.substringBefore(',').removePrefix("-").reversed().chunked(3).joinToString(" ").reversed()
+    val whole=groupWhole(s.substringBefore(',').removePrefix("-"))
     return (if(n<0) "−" else "")+whole+(if(n%100L!=0L) ","+s.substringAfter(',').padEnd(2,'0') else "")
 }
 fun money(n:Long)=fmt(n)+" сом"

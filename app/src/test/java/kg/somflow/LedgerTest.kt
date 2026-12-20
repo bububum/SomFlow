@@ -19,6 +19,25 @@ class LedgerTest {
         assertNull(amount("2,341"));assertNull(amount("-2"))
         assertEquals("1 230,30",fmt(123030))
     }
+    @Test fun keypadDisplaysTheAmountThatWillBeSaved(){
+        assertEquals("0",formatInput(""))
+        assertEquals("386",formatInput("386"))
+        assertEquals("38 600",formatInput("38600"))
+        assertEquals("386,",formatInput("386,"))
+        assertEquals("386,5",formatInput("386,5"))
+        assertEquals("1 234,50",formatInput("1234,50"))
+        for(raw in listOf("0","1","386","38600","386,","386,5","1234,50","9999999999,99")){
+            assertEquals(amount(raw),amount(formatInput(raw)))
+        }
+        val wallet=Wallet("MBANK","Основной",CASH,850000)
+        val before=Book(listOf(wallet))
+        val after=before.save(Tx(OUT,amount("386")!!,wallet.id,cat="Продукты"))
+        assertEquals(811400L,after.balances[wallet.id])
+        assertEquals(38600L,after.tx.single().n)
+        assertThrows(IllegalArgumentException::class.java){
+            before.save(Tx(OUT,amount("38600")!!,wallet.id,cat="Продукты"))
+        }
+    }
     @Test fun manualLinkInEitherOrder(){
         for(first in start.alerts){
             val second=start.alerts.single{it!=first}
