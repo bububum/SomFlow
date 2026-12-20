@@ -13,3 +13,9 @@ keystore.properties
 *.somflow
 backups/
 private-fixtures/
+*.p12
+*.apk
+*.aab
+*.idsig
+.kotlin/
+tools/

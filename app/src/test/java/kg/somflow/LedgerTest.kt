@@ -1,0 +1,77 @@
+package kg.somflow
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class LedgerTest {
+    private val a=Wallet("MBANK","Основной",CASH,250000)
+    private val b=Wallet("O!Bank","Основной",CASH,10000)
+    private val c=Wallet("MBANK","Вторая",CASH,50000)
+    private val z=Wallet("ZERO","Кредит",CREDIT,-100000)
+    private val s=Wallet("Компаньон","Копилка",SAVINGS,9000,1000000)
+    private val outgoing=Alert("sent","MBANK",150000,false,100)
+    private val incoming=Alert("received","O!Bank",150000,true,86400200)
+    private val start=Book(listOf(a,b,c,s,z),alerts=listOf(outgoing,incoming)).checkBook()
+    private val transfer=Tx(MOVE,150000,a.id,b.id)
+    @Test fun decimals(){
+        assertEquals(120050L,amount("1 200,50"))
+        assertEquals(1L,amount("0.01"))
+        assertNull(amount("2,341"));assertNull(amount("-2"))
+        assertEquals("1 230,30",fmt(123030))
+    }
+    @Test fun manualLinkInEitherOrder(){
+        for(first in start.alerts){
+            val second=start.alerts.single{it!=first}
+            val once=start.save(transfer,first.key)
+            assertEquals("",once.alerts.single{it.key==second.key}.link)
+            val linked=once.link(second.key,transfer.id)
+            assertEquals(1,linked.tx.size)
+            assertEquals(100000L,linked.balances[a.id])
+            assertEquals(160000L,linked.balances[b.id])
+            assertEquals(start.total(CASH),linked.total(CASH))
+            assertThrows(IllegalArgumentException::class.java){linked.save(transfer.copy(id=uid()),second.key)}
+            assertEquals(start,linked.remove(transfer.id))
+        }
+    }
+    @Test fun identicalAmountsCanBeSeparate(){
+        val book=start.save(Tx(OUT,150000,a.id,cat="Еда"),outgoing.key)
+            .save(Tx(IN,150000,b.id,cat="Зарплата"),incoming.key)
+        assertEquals(2,book.tx.size)
+        assertEquals(start.total(CASH),book.total(CASH))
+    }
+    @Test fun editsAndLimits(){
+        assertThrows(IllegalArgumentException::class.java){start.save(transfer.copy(to=a.id))}
+        assertThrows(IllegalArgumentException::class.java){start.save(transfer.copy(n=9999999))}
+        assertThrows(IllegalArgumentException::class.java){start.save(transfer.copy(to=z.id))}
+        assertThrows(IllegalArgumentException::class.java){start.save(transfer.copy(n=1),incoming.key)}
+        val updated=start.save(transfer,outgoing.key).save(transfer.copy(n=1),edit=true)
+        assertEquals("",updated.alerts.first().link)
+        assertEquals(249999L,updated.balances[a.id])
+    }
+    @Test fun creditAndSavings(){
+        val book=start.save(Tx(OUT,12000,z.id,cat="Покупки"))
+            .save(Tx(MOVE,12000,c.id,z.id)).save(Tx(MOVE,18000,c.id,s.id))
+        assertEquals(-100000L,book.total(CREDIT))
+        assertEquals(27000L,book.total(SAVINGS))
+        assertEquals(20000L,book.balances[c.id])
+        assertEquals(12000L,book.tx.filter{it.type==OUT}.sumOf{it.n})
+    }
+    @Test fun onlyExplicitSignals(){
+        assertEquals(150000L to false,Parser.read("Списание 1 500 сом. Баланс 3000 KGS"))
+        assertEquals(120035L to true,Parser.read("Зачисление +1 200,35 KGS"))
+        assertNull(Parser.read("Код 1234 для оплаты 500 сом"))
+        assertNull(Parser.read("Оплата 300 сом отклонена"))
+        assertNull(Parser.read("Баланс 4 000 сом"))
+        assertNull(Parser.read("Покупка 300 сом. Зачисление 300 сом"))
+        assertNull(Parser.read("Перевод 800 сом"))
+    }
+    @Test fun backupRoundTrip(){
+        val data=start.save(transfer,outgoing.key).copy(custom=listOf("Авто"),budgets=mapOf("Авто" to 150000L))
+        val pass="секретный тест".toCharArray()
+        val packed=Backup.pack(data.bytes(),pass)
+        assertEquals(data,decode(Backup.unpack(packed,pass)))
+        assertThrows(java.security.GeneralSecurityException::class.java){Backup.unpack(packed,"wrong pass".toCharArray())}
+        packed[60]=(packed[60].toInt() xor 1).toByte()
+        assertThrows(java.security.GeneralSecurityException::class.java){Backup.unpack(packed,pass)}
+    }
+}
