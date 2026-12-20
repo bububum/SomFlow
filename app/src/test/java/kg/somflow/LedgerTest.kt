@@ -84,6 +84,22 @@ class LedgerTest {
         assertNull(Parser.read("Purchase +15 KGS"))
         assertNull(Parser.read("Сумма к оплате 250 сом"))
     }
+    @Test fun bakaiWalletsAndNotifications(){
+        assertTrue("Бакай Банк" in banks.dropLast(1))
+        val bakai=Wallet("Бакай Банк","Основной",CASH,100000)
+        val other=Wallet("Бакай Банк","Второй",CASH,0)
+        val notice=Alert("bakai","Бакай Банк",150000,true,300)
+        val original=start.copy(wallets=start.wallets+listOf(bakai,other),alerts=start.alerts+notice)
+        val move=Tx(MOVE,150000,a.id,bakai.id)
+        val changed=original.save(move,outgoing.key).link(notice.key,move.id)
+        assertEquals(250000L,changed.balances[bakai.id])
+        assertEquals(original.total(CASH),changed.total(CASH))
+        assertEquals(1,changed.tx.size)
+        val second=changed.save(Tx(MOVE,50000,bakai.id,other.id))
+        assertEquals(200000L,second.balances[bakai.id])
+        assertEquals(50000L,second.balances[other.id])
+        assertEquals(second,decode(second.bytes()))
+    }
     @Test fun backupRoundTrip(){
         val data=start.save(transfer,outgoing.key).copy(custom=listOf("Авто"),budgets=mapOf("Авто" to 150000L))
         val pass="секретный тест".toCharArray()

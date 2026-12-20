@@ -81,7 +81,7 @@ fun MainActivity.settingsPage(box:LinearLayout){
     choice("Восстановить из файла","Понадобится пароль копии"){
         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),62)
     }
-    box.put(txt("SomFlow 0.3.1   ·   Данные на устройстве",13,pale,true,true),gap=20)
+    box.put(txt("SomFlow 0.3.2   ·   Данные на устройстве",13,pale,true,true),gap=20)
 }
 private val modes=listOf("Выключено","Тихий сбор","Предлагать запись")
 private fun MainActivity.sources(){
