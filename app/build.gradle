@@ -9,8 +9,16 @@ android {
         applicationId 'kg.somflow'
         minSdk 28
         targetSdk 35
-        versionCode 6
-        versionName '0.3.3'
+        versionCode 7
+        versionName '0.4.0'
+        manifestPlaceholders = [appLabel: 'SomFlow']
+    }
+    buildTypes {
+        debug {
+            // Install alongside the old signed preview without replacing its database.
+            applicationIdSuffix '.preview'
+            manifestPlaceholders = [appLabel: 'SomFlow 0.4']
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

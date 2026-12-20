@@ -7,7 +7,7 @@
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     </queries>
     <application android:name=".SomApp" android:theme="@style/Theme" android:icon="@drawable/logo"
-        android:label="SomFlow" android:allowBackup="false" android:usesCleartextTraffic="false">
+        android:label="${appLabel}" android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -16,16 +16,16 @@
             </intent-filter>
         </activity>
         <activity android:name=".ToggleActivity" android:theme="@style/Transparent"
-            android:exported="false" android:excludeFromRecents="true" android:taskAffinity="kg.somflow.quick"/>
+            android:exported="false" android:excludeFromRecents="true" android:taskAffinity="${applicationId}.quick"/>
         <service android:name=".FloatService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started floating expense entry pad until explicitly closed"/>
         </service>
-        <service android:name=".QuickTile" android:exported="true" android:label="SomFlow"
+        <service android:name=".QuickTile" android:exported="true" android:label="${appLabel}"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:icon="@drawable/mark">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
         </service>
-        <service android:name=".BankListener" android:exported="false" android:label="SomFlow"
+        <service android:name=".BankListener" android:exported="false" android:label="${appLabel}"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
         </service>

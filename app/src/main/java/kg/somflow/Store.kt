@@ -15,6 +15,7 @@ fun Book.bytes():ByteArray=JSONObject().apply {
     put("inbox",arrays(alerts.map{listOf(it.key,it.bank,it.n,it.incoming,it.time,it.link)}))
     put("limits",JSONObject(budgets))
     put("categories",JSONArray(custom))
+    put("templates",arrays(templates.map{listOf(it.name,it.icon,it.type,it.n,it.from,it.to,it.cat,it.note,it.id)}))
 }.toString().toByteArray()
 
 fun decode(data:ByteArray):Book {
@@ -27,7 +28,11 @@ fun decode(data:ByteArray):Book {
         o.getJSONArray("operations").items().map{Tx(it.getInt(0),it.getLong(1),it.getString(2),it.getString(3),it.getString(4),it.getString(5),it.getLong(6),it.getString(7))},
         o.getJSONArray("inbox").items().map{Alert(it.getString(0),it.getString(1),it.getLong(2),it.getBoolean(3),it.getLong(4),it.getString(5))},
         limits.keys().asSequence().associateWith{limits.getLong(it)},
-        List(cats.length()){cats.getString(it)}
+        List(cats.length()){cats.getString(it)},
+        (o.optJSONArray("templates")?:JSONArray()).items().map{
+            QuickTemplate(it.getString(0),it.getString(1),it.getInt(2),it.getLong(3),it.getString(4),
+                it.getString(5),it.getString(6),it.getString(7),it.getString(8))
+        }
     ).checkBook()
 }
 

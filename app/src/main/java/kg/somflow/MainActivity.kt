@@ -44,7 +44,8 @@ class MainActivity:Activity(){
             close()
             book.alerts.find{it.key==id && it.link.isEmpty()}?.let{review(it)}?:say("Уведомление уже обработано")
         }
-        i.removeExtra("alert");i.removeExtra("page")
+        if(i.getBooleanExtra("templates",false)){close();page=4;quickTemplates()}
+        i.removeExtra("alert");i.removeExtra("page");i.removeExtra("templates")
     }
     override fun onResume(){
         super.onResume()
@@ -94,7 +95,7 @@ class MainActivity:Activity(){
             if(a!=null)getSystemService(NotificationManager::class.java).cancel(a.key,12)
             if(t==null)month=YearMonth.now()
             render()
-        },alert=a,editing=t,startType=type,startWallet=src,startTo=dst)
+        },alert=a,editing=t,startType=type,startWallet=src,startTo=dst,manageTemplates={quickTemplates()})
         showSheet(pad.view)
     }
     private fun render(){
@@ -194,8 +195,9 @@ class MainActivity:Activity(){
         val box=col(card)
         fun append(start:Int){
             list.drop(start).take(40).forEach{t->
-                box.put(txLine(t){choose(book.title(t)+" · "+money(t.n),listOf("Изменить","Удалить")){i->
+                box.put(txLine(t){choose(book.title(t)+" · "+money(t.n),listOf("Изменить","Создать шаблон","Удалить")){i->
                     if(i==0)openPad(t=t)
+                    else if(i==1)editQuickTemplate(transaction=t)
                     else ask("Удалить запись?",book.route(t)+" · "+money(t.n),"Удалить"){app.change{it.remove(t.id)}}
                 }})
             }
@@ -247,7 +249,7 @@ class MainActivity:Activity(){
         b.put(chip("Изменить счёт",{newWallet(w)}),gap=8)
         val list=book.tx.filter{it.from==w.id||it.to==w.id}
         if(list.isEmpty())b.put(chip("Удалить счёт",{
-            ask("Удалить счёт?",w.label,"Удалить"){app.change{it.copy(wallets=it.wallets-w)};close()}
+            ask("Удалить счёт?",w.label,"Удалить"){app.change{it.removeWallet(w.id)};close()}
         },card,coral))
         else transactionRows(b,list)
         showSheet(b)

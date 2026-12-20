@@ -32,7 +32,7 @@ fun MainActivity.quickSetup(){
         box.put(chip("Добавить плитку в шторку",{
             close()
             getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
-                ComponentName(this,QuickTile::class.java),"SomFlow",Icon.createWithResource(this,R.drawable.mark),mainExecutor
+                ComponentName(this,QuickTile::class.java),applicationInfo.loadLabel(packageManager),Icon.createWithResource(this,R.drawable.mark),mainExecutor
             ){state->say(when(state){
                 android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED->"Плитка добавлена"
                 android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED->"Плитка уже добавлена"
@@ -49,6 +49,7 @@ fun MainActivity.settingsPage(box:LinearLayout){
         box.put(line(name,sub,"›",mint,action).apply{background=round(card)},gap=8)
     }
     group("Быстрый ввод")
+    choice("Быстрые операции","Создать и настроить шаблоны"){quickTemplates()}
     choice("Шторка и значок","Настроить плавающее окно"){quickSetup()}
     choice("Категории расходов","Добавить свою категорию"){
         val p=panel("Новая категория")
@@ -74,14 +75,14 @@ fun MainActivity.settingsPage(box:LinearLayout){
         else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
     }
     group("Перенос данных")
-    choice("Создать копию","Счета, операции, уведомления и лимиты"){
+    choice("Создать копию","Счета, операции, уведомления, лимиты и шаблоны"){
         startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
             .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"SomFlow-${LocalDate.now()}.somflow"),61)
     }
     choice("Восстановить из файла","Понадобится пароль копии"){
         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),62)
     }
-    box.put(txt("SomFlow 0.3.3   ·   Данные на устройстве",13,pale,true,true),gap=20)
+    box.put(txt("SomFlow 0.4.0   ·   Данные на устройстве",13,pale,true,true),gap=20)
 }
 private val modes=listOf("Выключено","Тихий сбор","Предлагать запись")
 private fun MainActivity.sources(){

@@ -44,8 +44,17 @@ data class Wallet(val bank:String,val name:String,val kind:Int,val opening:Long,
 data class Tx(val type:Int,val n:Long,val from:String,val to:String="",val cat:String="",val note:String="",
               val time:Long=System.currentTimeMillis(),val id:String=uid())
 data class Alert(val key:String,val bank:String,val n:Long,val incoming:Boolean,val time:Long,val link:String="")
+data class QuickTemplate(
+    val name:String,val icon:String,val type:Int,val n:Long,val from:String="",val to:String="",
+    val cat:String="",val note:String="",val id:String=uid()
+){
+    fun draft(n:Long=this.n,from:String=this.from,to:String=this.to,cat:String=this.cat,
+              time:Long=System.currentTimeMillis()):Tx =
+        Tx(type,n,from,if(type==MOVE)to else "",if(type==MOVE)"" else cat,note.ifBlank{name},time)
+}
+val quickIcons=listOf("⚡","🚌","🏠","☕","📱","🛒","🚕","🍔","💊","🎮","💸","💼","💳","🐷")
 data class Book(val wallets:List<Wallet> = emptyList(),val tx:List<Tx> = emptyList(),val alerts:List<Alert> = emptyList(),
-                val budgets:Map<String,Long> = emptyMap(), val custom:List<String> = emptyList()){
+                val budgets:Map<String,Long> = emptyMap(), val custom:List<String> = emptyList(),val templates:List<QuickTemplate> = emptyList()){
     fun wallet(id:String)=wallets.firstOrNull{it.id==id}
     fun label(id:String)=wallet(id)?.label?:"Выбрать счёт"
     fun route(t:Tx)=label(t.from)+(if(t.type==MOVE) " → "+label(t.to) else "")
@@ -89,8 +98,36 @@ data class Book(val wallets:List<Wallet> = emptyList(),val tx:List<Tx> = emptyLi
             if(w.kind==CREDIT)require(b<=0){"Платёж больше долга по счёту «${w.label}»"}
             else require(b>=0){"Не хватает средств на счёте «${w.label}». Проверь остаток."}
         }
+        require(templates.size<=100 && templates.distinctBy{it.id}.size==templates.size){"Максимум 100 шаблонов"}
+        for(q in templates){
+            require(q.id.isNotBlank() && q.name.isNotBlank() && q.name.length<=36 && q.icon in quickIcons &&
+                q.type in OUT..MOVE && q.n in 1..999999999999L && q.note.length<=100){"Проверь данные шаблона"}
+            require(q.from.isEmpty() || wallet(q.from)?.let{q.type==OUT||it.kind!=CREDIT}==true){"Некорректный счёт шаблона"}
+            if(q.type==MOVE){
+                require(q.cat.isEmpty() && (q.to.isEmpty() || wallet(q.to)!=null) &&
+                    (q.from.isEmpty() || q.from!=q.to)){"Выбери разные счета"}
+            }else require(q.to.isEmpty() && q.cat.isNotBlank()){"Выбери категорию"}
+        }
         require(alerts.all{a->a.n>0 && (a.link==""||a.link=="skip"||index[a.link]?.let{compatible(a,it)}==true)})
         return this
+    }
+    fun template(t:QuickTemplate):Book{
+        val existing=templates.any{it.id==t.id}
+        return copy(templates=if(existing)templates.map{if(it.id==t.id)t else it} else templates+t).checkBook()
+    }
+    fun moveTemplate(id:String,delta:Int):Book{
+        val list=templates.toMutableList()
+        val i=list.indexOfFirst{it.id==id}
+        if(i<0)return this
+        val j=(i+delta).coerceIn(0,list.lastIndex)
+        list.add(j,list.removeAt(i))
+        return copy(templates=list).checkBook()
+    }
+    fun removeWallet(id:String):Book{
+        require(tx.none{it.from==id||it.to==id})
+        return copy(wallets=wallets.filterNot{it.id==id},templates=templates.map{
+            it.copy(from=if(it.from==id)"" else it.from,to=if(it.to==id)"" else it.to)
+        }).checkBook()
     }
     fun link(key:String,target:String):Book{
         require(alerts.any{it.key==key && (it.link.isEmpty() || target.isEmpty())}){"Уведомление уже обработано"}

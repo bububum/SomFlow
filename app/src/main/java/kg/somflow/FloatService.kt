@@ -75,7 +75,11 @@ class FloatService:Service(){
         return START_NOT_STICKY
     }
     private fun reset(){
-        pad=Pad(this,{stopSelf()},{collapse()},{reset();collapse()})
+        pad=Pad(this,{stopSelf()},{collapse()},{reset();collapse()},manageTemplates={
+            collapse()
+            startActivity(Intent(this,MainActivity::class.java).putExtra("templates",true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        })
     }
     private fun display(v:View){
         box.removeAllViews()
@@ -119,7 +123,7 @@ class FloatService:Service(){
         expanded=true
         lp.gravity=Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         lp.x=0;lp.y=dp(6);lp.width=minOf(resources.displayMetrics.widthPixels-dp(10),dp(480));lp.height=-2
-        display(pad.view)
+        pad.refresh();display(pad.view)
     }
     override fun onDestroy(){
         active=false

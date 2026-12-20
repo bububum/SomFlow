@@ -119,6 +119,49 @@ class LedgerTest {
         assertEquals(50000L,second.balances[other.id])
         assertEquals(second,decode(second.bytes()))
     }
+    @Test fun quickExpenseRequiresConfirmationAndAllowsOverrides(){
+        val q=QuickTemplate("Автобус","🚌",OUT,1700,cat="Транспорт")
+        val configured=start.template(q)
+        assertEquals(start.balances,configured.balances)
+        assertEquals(start.tx,configured.tx)
+        assertThrows(IllegalArgumentException::class.java){configured.save(q.draft())}
+        val transaction=q.draft(n=1800,from=a.id,time=1000)
+        val recorded=configured.save(transaction)
+        assertEquals(248200L,recorded.balances[a.id])
+        assertEquals("Автобус",transaction.note)
+        assertEquals(1700L,recorded.templates.single().n)
+        assertEquals(1,recorded.tx.size)
+        val second=recorded.save(q.draft(from=b.id))
+        assertEquals(8300L,second.balances[b.id])
+        assertEquals(2,second.tx.size)
+    }
+    @Test fun quickTransferIncomeAndInvalidDefaults(){
+        val q=QuickTemplate("Копилка","🐷",MOVE,5000,a.id,s.id)
+        val income=QuickTemplate("Зарплата","💼",IN,10000,b.id,cat="Зарплата")
+        val configured=start.template(q).template(income)
+        val moved=configured.save(q.draft())
+        assertEquals(configured.total(CASH)-5000,moved.total(CASH))
+        assertEquals(14000L,moved.balances[s.id])
+        assertEquals(20000L,moved.save(income.draft()).balances[b.id])
+        assertThrows(IllegalArgumentException::class.java){configured.template(q.copy(to=a.id))}
+        assertThrows(IllegalArgumentException::class.java){configured.template(income.copy(from=z.id))}
+        assertThrows(IllegalArgumentException::class.java){configured.template(q.copy(n=0))}
+    }
+    @Test fun quickTemplatesMigrationOrderingAndDeletion(){
+        val a1=QuickTemplate("Автобус","🚌",OUT,1700,c.id,cat="Транспорт")
+        val a2=QuickTemplate("Хостел","🏠",OUT,900000,cat="Дом")
+        val configured=start.template(a1).template(a2)
+        val old=org.json.JSONObject(String(start.bytes(),Charsets.UTF_8)).apply{remove("templates")}
+        assertEquals(start,decode(old.toString().toByteArray()))
+        val ordered=configured.moveTemplate(a2.id,-1)
+        assertEquals(listOf(a2,a1),ordered.templates)
+        assertEquals(ordered,decode(ordered.bytes()))
+        val edited=ordered.template(a1.copy(n=1800))
+        assertEquals(1800L,edited.templates.last().n)
+        val removed=edited.removeWallet(c.id)
+        assertEquals("",removed.templates.last().from)
+        assertEquals(edited.tx,removed.tx)
+    }
     @Test fun backupRoundTrip(){
         val data=start.save(transfer,outgoing.key).copy(custom=listOf("Авто"),budgets=mapOf("Авто" to 150000L))
         val pass="секретный тест".toCharArray()
