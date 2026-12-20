@@ -1,0 +1,15 @@
+.gradle/
+.idea/
+**/build/
+local.properties
+*.jks
+*.keystore
+keystore.properties
+.env
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+*.somflow
+backups/
+private-fixtures/
