@@ -1,0 +1,28 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Unit tests and debug build
+        run: bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "SomFlow-$TAG.apk"
+          gh release create "$TAG" "SomFlow-$TAG.apk" --repo "$GITHUB_REPOSITORY" --prerelease --title "SomFlow $TAG" --generate-notes
