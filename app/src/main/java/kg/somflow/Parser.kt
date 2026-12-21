@@ -3,10 +3,12 @@ package kg.somflow
 // The parser never decides if two messages describe the same transfer.
 object Parser {
     private val excluded = Regex("""\b(код|пароль|otp|pin|пин|кодом|code|password|отказ\p{L}*|отклон\p{L}*|отмен\p{L}*|ошиб\p{L}*|неуспеш\p{L}*|недостаточно|failed|declined|cancelled|canceled|unsuccessful|pending|reversed|не\s+(прош|выполн|оплач|спис|зачисл)\p{L}*|к\s+оплате|подтвердите|ожидает|запрос\s+на\s+оплату)\b""")
-    private val number = Regex("""(?<![\d.,])([+−-]?)[ \t]*((?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d{1,10})(?:[.,]\d{1,2})?)[ \t]*(?:сом(?:ов|а)?|kgs|с)(?!\p{L})""")
+    private val number = Regex("""(?<![\d.,])([+−-]?)[ \t]*((?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d{1,10})(?:[.,]\d{1,2})?)[ \t\u00a0\u202f]*(?:сом(?:ов|а)?|kgs|\u20c0|[сc][\u0331\u0332]|с)(?!\p{L})""")
     private val debit = Regex("""\b(списа\p{L}*|оплат\p{L}*|оплачен[аоы]?|покупк\p{L}*|перевод со сч[её]та|отправ\p{L}*|снятие|расход|debit|purchase|cash[ ‐‑–-]?out)\b""")
     private val credit = Regex("""\b(зачисл\p{L}*|пополн\p{L}*|поступ\p{L}*|входящ\p{L}*|получен\p{L}*|возврат|credited|received|top[ ‐‑–-]?up|cash[ ‐‑–-]?in)\b""")
     private val payment = Regex("""\bpayment\b""")
+    private const val inflow = "\uD83E\uDD11"
+    private const val outflow = "\uD83D\uDCB8"
     private val tail = Regex("""\b(баланс|остаток|доступно|balance|комиссия|fee)\b""")
 
     enum class Status(val label:String){
@@ -33,6 +35,12 @@ object Parser {
         val values=amounts.map{amount(it.groupValues[2])}.distinct()
         if(values.size!=1)return Result(Status.MANY)
         val n=values.first()?.takeIf{it>0}?:return Result(Status.NO_AMOUNT)
+        val marked=when{
+            inflow in s && outflow !in s -> true
+            outflow in s && inflow !in s -> false
+            else -> null
+        }
+        if(marked!=null)return Result(Status.OK,n to marked)
         val incoming=credit.containsMatchIn(s)||amounts.any{it.groupValues[1]=="+"}
         val outgoing=debit.containsMatchIn(s)||amounts.any{it.groupValues[1] in listOf("-","−")}||
             (!incoming && payment.containsMatchIn(s))

@@ -92,6 +92,14 @@ class LedgerTest {
         assertEquals(500L to true,Parser.read("Cash-in: 5 KGS"))
         assertEquals(510L to true,Parser.read("Top‑up 5,10 сом"))
     }
+    @Test fun simbankEmojiAndSomSign(){
+        assertEquals(2000L to true,Parser.inspect(listOf("\uD83E\uDD11 20 \u20c0","Компаньон Банк\nБаланс 520 \u20c0")).value)
+        assertEquals(300L to true,Parser.inspect(listOf("\uD83E\uDD11 3 \u20c0","Снятие средств с Копилки «На mark 2»\nБаланс 520 \u20c0")).value)
+        assertEquals(2000L to false,Parser.inspect(listOf("\uD83D\uDCB8 20 \u20c0","Пополнение Копилки На mark 2\nБаланс 500 \u20c0")).value)
+        assertEquals(2000L to false,Parser.inspect(listOf("\uD83D\uDCB8 20 \u20c0","АЙДИНА А....")).value)
+        assertEquals(1700L to true,Parser.inspect(listOf("\uD83E\uDD11 17 с\u0332","Баланс 517 с\u0332")).value)
+        assertEquals(Parser.Status.NO_AMOUNT,Parser.inspect(listOf("\uD83E\uDD11","Баланс 517 \u20c0")).status)
+    }
     @Test fun duplicateExpandedTextAndConflicts(){
         assertEquals(8800L to false,Parser.inspect(listOf("Purchase : 88 KGS","", "Purchase: 88.00 KGS. Balance 100 KGS")).value)
         assertEquals(Parser.Status.MANY,Parser.inspect(listOf("Purchase 81 KGS","Purchase 82 KGS")).status)
