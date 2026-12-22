@@ -8,7 +8,7 @@ object Parser {
     private val credit = Regex("""\b(зачисл\p{L}*|пополн\p{L}*|поступ\p{L}*|входящ\p{L}*|получен\p{L}*|возврат|credited|received|top[ ‐‑–-]?up|cash[ ‐‑–-]?in)\b""")
     private val payment = Regex("""\bpayment\b""")
     private const val inflow = "\uD83E\uDD11"
-    private const val outflow = "\uD83D\uDCB8"
+    private val pictogram = Regex("""\p{So}""")
     private val tail = Regex("""\b(баланс|остаток|доступно|balance|комиссия|fee)\b""")
 
     enum class Status(val label:String){
@@ -19,7 +19,7 @@ object Parser {
     fun read(text:String) = inspect(listOf(text)).value
 
     // Expanded and collapsed text can repeat the same amount, or one can be empty.
-    fun inspect(parts:List<String>):Result {
+    fun inspect(parts:List<String>,bank:String?=null):Result {
         val fields=parts.map{it.trim().lowercase()}.filter{it.isNotBlank()}.distinct()
         if(fields.isEmpty())return Result(Status.NO_TEXT)
         val body=fields.joinToString("\n")
@@ -35,12 +35,10 @@ object Parser {
         val values=amounts.map{amount(it.groupValues[2])}.distinct()
         if(values.size!=1)return Result(Status.MANY)
         val n=values.first()?.takeIf{it>0}?:return Result(Status.NO_AMOUNT)
-        val marked=when{
-            inflow in s && outflow !in s -> true
-            outflow in s && inflow !in s -> false
-            else -> null
+        if(bank=="Simbank"){
+            if(inflow in s)return Result(Status.OK,n to true)
+            if(pictogram.containsMatchIn(s))return Result(Status.OK,n to false)
         }
-        if(marked!=null)return Result(Status.OK,n to marked)
         val incoming=credit.containsMatchIn(s)||amounts.any{it.groupValues[1]=="+"}
         val outgoing=debit.containsMatchIn(s)||amounts.any{it.groupValues[1] in listOf("-","−")}||
             (!incoming && payment.containsMatchIn(s))

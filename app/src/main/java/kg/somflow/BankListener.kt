@@ -62,7 +62,7 @@ class BankListener:NotificationListenerService(){
             val parts=listOf(Notification.EXTRA_TITLE,Notification.EXTRA_TEXT,Notification.EXTRA_BIG_TEXT,
                 Notification.EXTRA_TITLE_BIG).mapNotNull{extras?.getCharSequence(it)?.toString()}+
                 extras?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty().map{it.toString()}
-            val parsed=Parser.inspect(parts)
+            val parsed=Parser.inspect(parts,bank)
             val result=parsed.value?:return report(State.MISSED,parsed.status.label)
             val alert=Alert(key,bank,result.first,result.second,sbn.postTime)
             app.change{it.copy(alerts=(listOf(alert)+it.alerts).sortedByDescending{a->a.time})}
