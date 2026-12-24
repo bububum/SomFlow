@@ -24,7 +24,7 @@ object Backup {
         return magic+salt+iv+cipher(Cipher.ENCRYPT_MODE,password,salt,iv).doFinal(data)
     }
     fun unpack(data:ByteArray,password:CharArray):ByteArray{
-        require(data.size>=52&&data.copyOfRange(0,8).contentEquals(magic))
+        require(data.size>=52&&data.copyOfRange(0,8).contentEquals(magic)){"Это не файл копии SomFlow"}
         return cipher(Cipher.DECRYPT_MODE,password,data.copyOfRange(8,24),data.copyOfRange(24,36))
             .doFinal(data,36,data.size-36)
     }

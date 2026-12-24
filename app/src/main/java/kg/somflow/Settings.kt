@@ -247,7 +247,7 @@ fun MainActivity.backupPassword(uri:Uri,restore:Boolean){
                         while(true){
                             val n=input.read(chunk)
                             if(n<0)break
-                            require(bytes.size()+n<=25*1024*1024)
+                            require(bytes.size()+n<=25*1024*1024){"Файл копии больше 25 МБ"}
                             bytes.write(chunk,0,n)
                         }
                     }
@@ -263,9 +263,17 @@ fun MainActivity.backupPassword(uri:Uri,restore:Boolean){
                     requireNotNull(contentResolver.openOutputStream(uri,"wt")).use{it.write(out)}
                     runOnUiThread{say("Копия сохранена")}
                 }
-            }catch(e:Exception){runOnUiThread{say(if(restore)"Проверь пароль и файл копии" else "Не удалось сохранить копию")}}
+            }catch(e:Exception){runOnUiThread{say(if(restore)restoreError(e) else "Не удалось сохранить копию")}}
             finally{secret.fill(' ')}
         }.start()
     }),gap=13)
     showSheet(p)
+}
+
+private fun restoreError(e:Exception)=when(e){
+    is javax.crypto.AEADBadTagException -> "Неверный пароль или файл повреждён"
+    is org.json.JSONException -> "Копия из несовместимой версии SomFlow"
+    is java.io.IOException, is SecurityException -> "Не удалось прочитать файл"
+    is IllegalArgumentException -> e.message?.takeIf{it!="Failed requirement."}?:"Данные копии не прошли проверку"
+    else -> "Ошибка восстановления: "+e.javaClass.simpleName
 }
