@@ -91,6 +91,9 @@ class LedgerTest {
         assertEquals(2500L to false,Parser.inspect(listOf("25.00 сом оплачено","Сервис: MBANK по номеру телефона")).value)
         assertEquals(500L to true,Parser.read("Cash-in: 5 KGS"))
         assertEquals(510L to true,Parser.read("Top‑up 5,10 сом"))
+        assertEquals(3000000L to true,Parser.read("Заработная плата: 30000.00 KGS"))
+        assertEquals(1500000L to true,Parser.inspect(listOf("O!Bank","Зарплата 15 000 сом")).value)
+        assertEquals(500000L to true,Parser.read("Salary 5000 KGS"))
     }
     @Test fun simbankEmojiAndSomSign(){
         fun sim(vararg p:String)=Parser.inspect(p.toList(),"Simbank")
