@@ -102,6 +102,8 @@ class LedgerTest {
         assertEquals(2000L to false,sim("\uD83D\uDCB8 20 \u20c0","Пополнение Копилки На mark 2\nБаланс 500 \u20c0").value)
         assertEquals(2000L to false,sim("\uD83D\uDCB8 20 \u20c0","АЙДИНА А....").value)
         assertEquals(20000L to false,sim("\uD83C\uDF7D\uFE0F 200 \u20c0","Giraffe Coffee\nБаланс 500 \u20c0 \uD83C\uDF81 Кешбэк 6.00 \u20c0").value)
+        for(gap in listOf(" ","\u00a0","\u202f","\u2009","\u2007"))
+            assertEquals(3000000L to false,sim("\uD83D\uDCB8 30${gap}000 \u20c0","Пополнение Копилки На mark 2\nБаланс 500 \u20c0").value)
         assertEquals(1700L to true,sim("\uD83E\uDD11 17 с\u0332","Баланс 517 с\u0332").value)
         assertEquals(Parser.Status.NO_AMOUNT,sim("\uD83E\uDD11","Баланс 517 \u20c0").status)
         assertEquals(Parser.Status.UNKNOWN,Parser.inspect(listOf("\uD83C\uDF7D\uFE0F 200 \u20c0","Giraffe Coffee")).status)

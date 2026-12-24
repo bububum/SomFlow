@@ -3,7 +3,7 @@ package kg.somflow
 // The parser never decides if two messages describe the same transfer.
 object Parser {
     private val excluded = Regex("""\b(код|пароль|otp|pin|пин|кодом|code|password|отказ\p{L}*|отклон\p{L}*|отмен\p{L}*|ошиб\p{L}*|неуспеш\p{L}*|недостаточно|failed|declined|cancelled|canceled|unsuccessful|pending|reversed|не\s+(прош|выполн|оплач|спис|зачисл)\p{L}*|к\s+оплате|подтвердите|ожидает|запрос\s+на\s+оплату)\b""")
-    private val number = Regex("""(?<![\d.,])([+−-]?)[ \t]*((?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d{1,10})(?:[.,]\d{1,2})?)[ \t\u00a0\u202f]*(?:сом(?:ов|а)?|kgs|\u20c0|[сc][\u0331\u0332]|с)(?!\p{L})""")
+    private val number = Regex("""(?<![\d.,])([+−-]?)[ \t]*((?:\d{1,3}(?:[\p{Zs}]\d{3})+|\d{1,10})(?:[.,]\d{1,2})?)[\p{Zs}\t]*(?:сом(?:ов|а)?|kgs|\u20c0|[сc][\u0331\u0332]|с)(?!\p{L})""")
     private val debit = Regex("""\b(списа\p{L}*|оплат\p{L}*|оплачен[аоы]?|покупк\p{L}*|перевод со сч[её]та|отправ\p{L}*|снятие|расход|debit|purchase|cash[ ‐‑–-]?out)\b""")
     private val credit = Regex("""\b(зачисл\p{L}*|пополн\p{L}*|поступ\p{L}*|входящ\p{L}*|получен\p{L}*|возврат|заработн\p{L}*|зарплат\p{L}*|аванс|стипенди\p{L}*|кешб[эе]к|salary|cashback|credited|received|top[ ‐‑–-]?up|cash[ ‐‑–-]?in)\b""")
     private val payment = Regex("""\bpayment\b""")

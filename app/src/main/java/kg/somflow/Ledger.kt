@@ -16,7 +16,7 @@ val incomes = listOf("Зарплата","Подработка","Подарок",
 val types = listOf("Расход","Доход","Перевод")
 fun uid() = UUID.randomUUID().toString()
 fun amount(s:String): Long? {
-    val raw = s.replace(Regex("[ \\u00a0\\u202f]"),"").replace(',','.')
+    val raw = s.replace(Regex("\\p{Zs}"),"").replace(',','.')
     if (!Regex("""\d{1,10}(\.\d{0,2})?""").matches(raw)) return null
     return BigDecimal(raw).movePointRight(2).longValueExact()
 }
